@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ECZA · Vendor Decision Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-0: #05070d;
+    --bg-1: #0b1020;
+    --bg-2: #111630;
+    --bg-3: #161c3a;
+    --bd:  #1f2a55;
+    --tx-0: #e7eefc;
+    --tx-1: #aab7d6;
+    --tx-2: #6b78a0;
+    --acc-cyan: #22d3ee;
+    --acc-violet: #a78bfa;
+    --acc-pink: #ec4899;
+    --acc-green: #4ade80;
+    --acc-amber: #fbbf24;
+    --acc-red: #f87171;
+    --grad: linear-gradient(135deg, #22d3ee 0%, #a78bfa 50%, #ec4899 100%);
+    --grad-soft: linear-gradient(135deg, rgba(34,211,238,.18), rgba(167,139,250,.18));
+    --card-shadow: 0 10px 40px -10px rgba(34,211,238,.18), 0 4px 14px -4px rgba(167,139,250,.18);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg-0); color: var(--tx-0);
+    font-family: 'Inter', 'IBM Plex Sans Arabic', 'Helvetica Neue', Helvetica, Arial, 'Segoe UI', Roboto, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(34,211,238,.12), transparent 60%),
+      radial-gradient(1000px 500px at 110% 10%, rgba(167,139,250,.10), transparent 60%),
+      radial-gradient(800px 400px at 50% 110%, rgba(236,72,153,.08), transparent 60%),
+      var(--bg-0);
+    min-height: 100vh;
+  }
+
+  /* ---------- Header ---------- */
+  .header {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(18px);
+    background: linear-gradient(180deg, rgba(5,7,13,.85), rgba(5,7,13,.6));
+    border-bottom: 1px solid var(--bd);
+    padding: 18px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand .logo {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: var(--grad);
+    display: grid; place-items: center;
+    font-weight: 800; color: #0b1020;
+    box-shadow: 0 0 30px rgba(34,211,238,.4);
+  }
+  .brand .title { font-size: 18px; font-weight: 700; letter-spacing: .3px; }
+  .brand .sub { font-size: 11px; color: var(--tx-2); letter-spacing: 2px; text-transform: uppercase; }
+
+  .header-meta { display: flex; gap: 14px; align-items: center; font-size: 11px; color: var(--tx-2); }
+  .pill {
+    padding: 6px 12px; border-radius: 100px;
+    background: var(--bg-2); border: 1px solid var(--bd);
+    color: var(--tx-1); font-weight: 500;
+  }
+  .pill .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--acc-green); margin-right: 6px; box-shadow: 0 0 10px var(--acc-green); }
+
+  /* ---------- Container ---------- */
+  .wrap { padding: 22px 28px 60px; max-width: 1600px; margin: 0 auto; }
+
+  /* ---------- Filter Bar ---------- */
+  .filterbar {
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--bd); border-radius: 18px;
+    padding: 16px 18px;
+    margin-bottom: 22px;
+    box-shadow: var(--card-shadow);
+  }
+  .filter-title {
+    font-size: 10px; letter-spacing: 2.5px; color: var(--tx-2);
+    text-transform: uppercase; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .filter-title::before {
+    content: ""; width: 14px; height: 2px; background: var(--grad);
+    border-radius: 2px;
+  }
+  .filter-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px;
+  }
+  .filter-block .lbl { font-size: 10px; color: var(--tx-2); text-transform: uppercase;
+    letter-spacing: 1.5px; margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 5px 10px; border-radius: 100px;
+    border: 1px solid var(--bd);
+    background: var(--bg-3);
+    color: var(--tx-1);
+    font-size: 11px; font-weight: 500;
+    cursor: pointer; user-select: none;
+    transition: all .15s ease;
+  }
+  .chip:hover { border-color: var(--acc-cyan); color: var(--tx-0); }
+  .chip.on {
+    background: linear-gradient(135deg, rgba(34,211,238,.22), rgba(167,139,250,.22));
+    border-color: var(--acc-cyan);
+    color: var(--tx-0);
+    box-shadow: 0 0 18px rgba(34,211,238,.25);
+  }
+
+  /* ---------- KPI Tiles ---------- */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--bd); border-radius: 16px;
+    padding: 16px 18px;
+    position: relative; overflow: hidden;
+    box-shadow: var(--card-shadow);
+  }
+  .kpi::before {
+    content: ""; position: absolute; inset: 0;
+    background: var(--grad-soft); opacity: .3; pointer-events: none;
+  }
+  .kpi .k-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--tx-2); }
+  .kpi .k-val { font-size: 26px; font-weight: 700; margin-top: 6px;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .kpi .k-sub { font-size: 11px; color: var(--tx-1); margin-top: 4px; }
+  .kpi .k-icon { position: absolute; right: 14px; top: 14px;
+    width: 32px; height: 32px; border-radius: 10px;
+    background: rgba(34,211,238,.12); display: grid; place-items: center;
+    color: var(--acc-cyan); font-size: 16px;
+    border: 1px solid rgba(34,211,238,.25);
+  }
+
+  /* ---------- Grid layout ---------- */
+  .row { display: grid; gap: 18px; margin-bottom: 18px; }
+  .row.cols-12 { grid-template-columns: repeat(12, 1fr); }
+  .card {
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--bd); border-radius: 18px;
+    padding: 18px;
+    box-shadow: var(--card-shadow);
+    position: relative; overflow: hidden;
+  }
+  .card-title {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .card-title h3 {
+    font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--tx-1); margin: 0; font-weight: 600;
+  }
+  .card-title .meta { font-size: 10px; color: var(--tx-2); letter-spacing: 1px; }
+
+  .span-4 { grid-column: span 4; }
+  .span-5 { grid-column: span 5; }
+  .span-6 { grid-column: span 6; }
+  .span-7 { grid-column: span 7; }
+  .span-8 { grid-column: span 8; }
+  .span-12 { grid-column: span 12; }
+
+  /* ---------- Heatmap ---------- */
+  .heatmap-wrap { overflow-x: auto; }
+  .heatmap {
+    display: grid;
+    gap: 4px;
+    min-width: 600px;
+  }
+  .heat-row { display: grid; grid-template-columns: 220px repeat(6, 1fr); gap: 4px; align-items: center; }
+  .heat-head { display: grid; grid-template-columns: 220px repeat(6, 1fr); gap: 4px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--bd); margin-bottom: 6px; }
+  .heat-head div {
+    font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--tx-2);
+    text-align: center; padding: 4px;
+  }
+  .heat-head div:first-child { text-align: left; }
+  .heat-cell {
+    height: 38px; border-radius: 8px;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 13px;
+    color: #0b1020;
+    border: 1px solid rgba(255,255,255,.05);
+    position: relative;
+  }
+  .heat-lbl {
+    color: var(--tx-1); font-size: 12px; padding: 0 8px;
+    font-weight: 500;
+  }
+  .heat-weight {
+    color: var(--tx-2); font-size: 10px; font-weight: 400;
+  }
+  /* score colors */
+  .sc-1 { background: #4a0d12; color: #fca5a5; }
+  .sc-2 { background: #7a2a18; color: #fdba74; }
+  .sc-3 { background: #6b5b14; color: #fde68a; }
+  .sc-4 { background: #1e5a3c; color: #86efac; }
+  .sc-5 { background: linear-gradient(135deg, #22d3ee, #4ade80); color: #02110a; box-shadow: 0 0 14px rgba(34,211,238,.4); }
+
+  /* ---------- Ranking podium ---------- */
+  .podium-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .podium {
+    border: 1px solid var(--bd); border-radius: 14px;
+    padding: 16px; background: linear-gradient(180deg, var(--bg-3), var(--bg-1));
+    position: relative; overflow: hidden;
+  }
+  .podium.rank-1 {
+    border-color: var(--acc-cyan);
+    background: linear-gradient(180deg, rgba(34,211,238,.18), var(--bg-1));
+    box-shadow: 0 0 40px -10px rgba(34,211,238,.6);
+  }
+  .podium.rank-2 {
+    border-color: var(--acc-violet);
+    background: linear-gradient(180deg, rgba(167,139,250,.14), var(--bg-1));
+  }
+  .podium.rank-3 {
+    border-color: var(--acc-pink);
+    background: linear-gradient(180deg, rgba(236,72,153,.10), var(--bg-1));
+  }
+  .podium .rank-badge {
+    position: absolute; top: 12px; right: 12px;
+    width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 14px;
+    background: var(--grad);
+    color: #0b1020;
+  }
+  .podium .p-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+  .podium .p-prod { font-size: 11px; color: var(--tx-1); margin-bottom: 14px; }
+  .podium .p-score {
+    font-size: 38px; font-weight: 800; letter-spacing: -1px;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+    line-height: 1;
+  }
+  .podium .p-score-lbl { font-size: 10px; color: var(--tx-2); text-transform: uppercase; letter-spacing: 1.5px; }
+  .podium .p-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .podium .p-stat { background: rgba(255,255,255,.03); border: 1px solid var(--bd); border-radius: 8px; padding: 8px; }
+  .podium .p-stat .lbl { font-size: 9px; color: var(--tx-2); text-transform: uppercase; letter-spacing: 1px; }
+  .podium .p-stat .val { font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+  /* ---------- Vendor table ---------- */
+  table.vendors {
+    width: 100%; border-collapse: collapse; font-size: 12px;
+  }
+  table.vendors th {
+    text-align: left; font-size: 10px; letter-spacing: 1.5px;
+    color: var(--tx-2); text-transform: uppercase;
+    padding: 10px 8px; border-bottom: 1px solid var(--bd); font-weight: 600;
+  }
+  table.vendors td {
+    padding: 12px 8px; border-bottom: 1px solid var(--bd); color: var(--tx-1);
+    vertical-align: middle;
+  }
+  table.vendors tr:hover td { background: rgba(34,211,238,.04); }
+  .v-name { color: var(--tx-0); font-weight: 600; }
+  .v-tag {
+    display: inline-block; padding: 2px 8px; border-radius: 100px;
+    font-size: 10px; font-weight: 600; letter-spacing: .5px;
+    margin-right: 4px;
+  }
+  .v-tag.cyan { background: rgba(34,211,238,.18); color: var(--acc-cyan); border: 1px solid rgba(34,211,238,.3); }
+  .v-tag.violet { background: rgba(167,139,250,.18); color: var(--acc-violet); border: 1px solid rgba(167,139,250,.3); }
+  .v-tag.green { background: rgba(74,222,128,.15); color: var(--acc-green); border: 1px solid rgba(74,222,128,.3); }
+  .v-tag.amber { background: rgba(251,191,36,.15); color: var(--acc-amber); border: 1px solid rgba(251,191,36,.3); }
+  .v-tag.red { background: rgba(248,113,113,.15); color: var(--acc-red); border: 1px solid rgba(248,113,113,.3); }
+
+  .bar-cell { position: relative; }
+  .mini-bar {
+    height: 6px; border-radius: 100px; background: rgba(255,255,255,.05);
+    overflow: hidden; margin-top: 4px;
+  }
+  .mini-bar > div { height: 100%; background: var(--grad); border-radius: 100px; }
+
+  /* ---------- Recommendation footer ---------- */
+  .reco-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; }
+  .reco-card {
+    border-radius: 14px; padding: 18px;
+    border: 1px solid var(--bd);
+    background: linear-gradient(180deg, var(--bg-3), var(--bg-1));
+    position: relative;
+  }
+  .reco-card.winner {
+    border-color: var(--acc-cyan);
+    background:
+      radial-gradient(120% 80% at 0% 0%, rgba(34,211,238,.22), transparent 60%),
+      linear-gradient(180deg, var(--bg-3), var(--bg-1));
+    box-shadow: 0 0 50px -15px rgba(34,211,238,.5);
+  }
+  .reco-card .r-tag {
+    display: inline-block; font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 100px;
+    background: rgba(34,211,238,.15); color: var(--acc-cyan);
+    border: 1px solid rgba(34,211,238,.3); margin-bottom: 12px; font-weight: 700;
+  }
+  .reco-card .r-tag.violet { background: rgba(167,139,250,.15); color: var(--acc-violet); border-color: rgba(167,139,250,.3); }
+  .reco-card .r-tag.red { background: rgba(248,113,113,.15); color: var(--acc-red); border-color: rgba(248,113,113,.3); }
+  .reco-card h4 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+  .reco-card .r-sub { font-size: 11px; color: var(--tx-2); margin-bottom: 12px; }
+  .reco-card ul { margin: 0; padding-left: 16px; }
+  .reco-card li { font-size: 11px; color: var(--tx-1); margin-bottom: 5px; line-height: 1.5; }
+
+  /* ---------- Chart containers ---------- */
+  .chart-box { position: relative; height: 320px; }
+  .chart-box.tall { height: 360px; }
+
+  /* ---------- Footer ---------- */
+  .foot { text-align: center; color: var(--tx-2); font-size: 11px; padding: 30px 0 10px;
+    border-top: 1px solid var(--bd); margin-top: 30px; }
+  .legend-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: 10px; color: var(--tx-2); }
+  .legend-row span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-row i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+  @media (max-width: 1100px) {
+    .filter-grid { grid-template-columns: repeat(3, 1fr); }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; }
+    .podium-grid, .reco-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="logo">EA</div>
+    <div>
+      <div class="title">ECZA · EA Vendor Decision Dashboard</div>
+      <div class="sub">Multi-factor analysis · 5 proposals · 6 offers</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div class="pill"><span class="dot"></span>Live model · 8 weighted criteria</div>
+    <div class="pill">20 May 2026</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- =================== FILTER BAR =================== -->
+  <div class="filterbar">
+    <div class="filter-title">Multi-factor Controls · click chips to filter</div>
+    <div class="filter-grid">
+      <div class="filter-block">
+        <div class="lbl">Product Family</div>
+        <div class="chips" data-filter="family">
+          <div class="chip on" data-v="all">All</div>
+          <div class="chip on" data-v="Horizzon">Horizzon</div>
+          <div class="chip on" data-v="iServer">iServer</div>
+          <div class="chip on" data-v="Alfabet">Alfabet</div>
+          <div class="chip on" data-v="Sparx">Sparx</div>
+        </div>
+      </div>
+      <div class="filter-block">
+        <div class="lbl">License Type</div>
+        <div class="chips" data-filter="license">
+          <div class="chip on" data-v="Subscription">Subscription</div>
+          <div class="chip on" data-v="Perpetual">Perpetual</div>
+        </div>
+      </div>
+      <div class="filter-block">
+        <div class="lbl">Deployment</div>
+        <div class="chips" data-filter="deploy">
+          <div class="chip on" data-v="On-Prem">On-Prem</div>
+          <div class="chip on" data-v="SaaS">SaaS</div>
+          <div class="chip on" data-v="Desktop">Desktop</div>
+        </div>
+      </div>
+      <div class="filter-block">
+        <div class="lbl">Duration</div>
+        <div class="chips" data-filter="duration">
+          <div class="chip on" data-v="12">12 months</div>
+          <div class="chip on" data-v="24">24 months</div>
+          <div class="chip on" data-v="Perpetual">Perpetual</div>
+        </div>
+      </div>
+      <div class="filter-block">
+        <div class="lbl">Currency</div>
+        <div class="chips" data-filter="currency">
+          <div class="chip on" data-v="SAR">SAR</div>
+          <div class="chip on" data-v="GBP">GBP</div>
+          <div class="chip on" data-v="AED">AED</div>
+        </div>
+      </div>
+      <div class="filter-block">
+        <div class="lbl">KSA Local Presence</div>
+        <div class="chips" data-filter="ksa">
+          <div class="chip on" data-v="yes">Yes</div>
+          <div class="chip on" data-v="no">No</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== KPI TILES =================== -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- =================== RANKING PODIUM =================== -->
+  <div class="row cols-12">
+    <div class="card span-12">
+      <div class="card-title">
+        <h3>Ranking Podium · Top 3</h3>
+        <div class="meta">scored 0–100 across 8 weighted criteria</div>
+      </div>
+      <div class="podium-grid" id="podium"></div>
+    </div>
+  </div>
+
+  <!-- =================== HEATMAP + RADAR =================== -->
+  <div class="row cols-12">
+    <div class="card span-7">
+      <div class="card-title">
+        <h3>Multi-Criteria Score Heatmap · who beats whom on each factor</h3>
+        <div class="meta">scale 1 (weak) → 5 (excellent)</div>
+      </div>
+      <div class="heatmap-wrap">
+        <div class="heatmap" id="heatmap"></div>
+      </div>
+      <div class="legend-row">
+        <span><i class="sc-1"></i>1 Poor</span>
+        <span><i class="sc-2"></i>2 Below</span>
+        <span><i class="sc-3"></i>3 Meets</span>
+        <span><i class="sc-4"></i>4 Above</span>
+        <span><i class="sc-5"></i>5 Excellent</span>
+      </div>
+    </div>
+    <div class="card span-5">
+      <div class="card-title">
+        <h3>Capability Radar · vendor strengths by criterion</h3>
+        <div class="meta">overlay of all active vendors</div>
+      </div>
+      <div class="chart-box tall"><canvas id="radarChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- =================== BAR + BUBBLE =================== -->
+  <div class="row cols-12">
+    <div class="card span-6">
+      <div class="card-title">
+        <h3>Total Weighted Score · 0 to 100</h3>
+        <div class="meta">higher is better</div>
+      </div>
+      <div class="chart-box"><canvas id="scoreBar"></canvas></div>
+    </div>
+    <div class="card span-6">
+      <div class="card-title">
+        <h3>Value Quadrant · price vs score</h3>
+        <div class="meta">bottom-right = best value · bubble size = scope/users</div>
+      </div>
+      <div class="chart-box"><canvas id="bubbleChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- =================== COST STACK + WEIGHTS DONUT =================== -->
+  <div class="row cols-12">
+    <div class="card span-8">
+      <div class="card-title">
+        <h3>Year-1 Cost Breakdown · SAR ex-VAT</h3>
+        <div class="meta">stacked: license + S&M + deployment / PS</div>
+      </div>
+      <div class="chart-box"><canvas id="costStack"></canvas></div>
+    </div>
+    <div class="card span-4">
+      <div class="card-title">
+        <h3>Scoring Weights</h3>
+        <div class="meta">criteria importance</div>
+      </div>
+      <div class="chart-box"><canvas id="weightDonut"></canvas></div>
+    </div>
+  </div>
+
+  <!-- =================== DETAIL TABLE =================== -->
+  <div class="row cols-12">
+    <div class="card span-12">
+      <div class="card-title">
+        <h3>Vendor Offering Matrix · full breakdown</h3>
+        <div class="meta">filtered view · click chips above to narrow</div>
+      </div>
+      <div style="overflow-x: auto;">
+      <table class="vendors" id="vendorTable">
+        <thead>
+          <tr>
+            <th>Vendor</th>
+            <th>Product</th>
+            <th>License</th>
+            <th>Quantities</th>
+            <th>Deployment</th>
+            <th>Term</th>
+            <th>S&amp;M</th>
+            <th>PS / Training</th>
+            <th>Year-1 (SAR)</th>
+            <th>Per-Year (SAR)</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody id="vendorTbody"></tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== RECOMMENDATION =================== -->
+  <div class="row cols-12">
+    <div class="card span-12">
+      <div class="card-title">
+        <h3>Final Recommendation · award strategy</h3>
+        <div class="meta">based on multi-criteria scoring</div>
+      </div>
+      <div class="reco-grid">
+        <div class="reco-card winner">
+          <div class="r-tag">Quant Winner · 90 / 100</div>
+          <h4>Bizzdesign · Alfabet (Option 2, 24 mo)</h4>
+          <div class="r-sub">SAR 801,580 ex-VAT · ≈ SAR 400,790 / yr</div>
+          <ul>
+            <li>Broadest user envelope (5 Business + 150 Analysis + multiple servers)</li>
+            <li>20 onsite PS days + ITpedia + EAM + SPM + NORA all bundled</li>
+            <li>NON-PROD environments included; lowest per-year cost on a multi-year basis</li>
+            <li>Pick if ECZA wants IT-portfolio + EA combined and can commit 24 months</li>
+          </ul>
+        </div>
+        <div class="reco-card">
+          <div class="r-tag violet">Practical Winner · 87 / 100</div>
+          <h4>JODAYN · Bizzdesign Horizzon</h4>
+          <div class="r-sub">SAR 330,000 ex-VAT · 12 months</div>
+          <ul>
+            <li>Lowest Year-1 cash outlay among full EA platforms</li>
+            <li>On-prem + AD/SAML SSO + Exchange + S&amp;M all included</li>
+            <li>SAR pricing — zero FX exposure · KSA partner (Riyadh)</li>
+            <li>Pick if a focused EA tool with no multi-year lock-in is preferred</li>
+          </ul>
+        </div>
+        <div class="reco-card">
+          <div class="r-tag red">Avoid / Tactical Only</div>
+          <h4>Naseej (iServer) &amp; Sparx EA</h4>
+          <div class="r-sub">over-priced vs. baseline OR out of scope</div>
+          <ul>
+            <li><b>Naseej</b> sells the IDENTICAL iServer SKU as Brendil at +39% — drop unless price-matched</li>
+            <li><b>Sparx EA</b> (3 floating users, perpetual) is a desktop modeling tool — cannot serve as ECZA's enterprise EA platform</li>
+            <li>Keep Sparx only as a niche add-on for individual modelers</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Multi-criteria model · Weights: Price 25% · Scope 20% · Deployment 10% · Flexibility 10% · S&amp;M 10% · PS/Training 10% · KSA presence 10% · Payment 5%
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   DATA  – mirrors the Excel "Scoring Model" & "Normalized Pricing"
+   ============================================================ */
+const FX = { GBP_SAR: 5.00, AED_SAR: 1.022, SAR_UPLIFT: 1.06 };
+
+const CRITERIA = [
+  { key: "price",  label: "Price competitiveness",   weight: 0.25 },
+  { key: "scope",  label: "Scope & coverage",        weight: 0.20 },
+  { key: "deploy", label: "Deployment & integration",weight: 0.10 },
+  { key: "flex",   label: "Flexibility / term",      weight: 0.10 },
+  { key: "sm",     label: "Support & Maintenance",   weight: 0.10 },
+  { key: "ps",     label: "PS & training included",  weight: 0.10 },
+  { key: "ksa",    label: "KSA local presence",      weight: 0.10 },
+  { key: "pay",    label: "Payment & validity",      weight: 0.05 },
+];
+
+const VENDORS = [
+  {
+    id: "alfabet2",
+    name: "Bizzdesign (Alfabet O2)",
+    short: "Alfabet O2",
+    product: "Alfabet IT Transformation Suite",
+    family: "Alfabet",
+    license: "Subscription",
+    deploy: "On-Prem",
+    duration: "24",
+    currency: "SAR",
+    ksa: false,
+    qty: "5 Business + 150 Analysis + 4 Servers (Prod + NON-PROD)",
+    sm: "Included",
+    ps: "20 days onsite",
+    year1: 400790, // per-year (24mo / 2)
+    totalTerm: 801580,
+    perYear: 400790,
+    scores: { price:5, scope:5, deploy:4, flex:5, sm:5, ps:5, ksa:2, pay:3 },
+    color: "#22d3ee",
+    rank: 1,
+  },
+  {
+    id: "jodayn",
+    name: "JODAYN · Bizzdesign Horizzon",
+    short: "JODAYN",
+    product: "Bizzdesign Horizzon",
+    family: "Horizzon",
+    license: "Subscription",
+    deploy: "On-Prem",
+    duration: "12",
+    currency: "SAR",
+    ksa: true,
+    qty: "4 Architect + 50 Viewer",
+    sm: "Included",
+    ps: "Not included",
+    year1: 330000,
+    totalTerm: 330000,
+    perYear: 330000,
+    scores: { price:5, scope:4, deploy:5, flex:4, sm:5, ps:2, ksa:5, pay:4 },
+    color: "#a78bfa",
+    rank: 2,
+  },
+  {
+    id: "alfabet1",
+    name: "Bizzdesign (Alfabet O1)",
+    short: "Alfabet O1",
+    product: "Alfabet IT Transformation Suite",
+    family: "Alfabet",
+    license: "Subscription",
+    deploy: "On-Prem",
+    duration: "12",
+    currency: "SAR",
+    ksa: false,
+    qty: "5 Business + 150 Analysis + 4 Servers",
+    sm: "Included",
+    ps: "10 days onsite",
+    year1: 410278,
+    totalTerm: 410278,
+    perYear: 410278,
+    scores: { price:4, scope:5, deploy:4, flex:4, sm:5, ps:4, ksa:2, pay:3 },
+    color: "#ec4899",
+    rank: 3,
+  },
+  {
+    id: "brendil",
+    name: "Brendil / BDP · Orbus iServer",
+    short: "Brendil",
+    product: "Orbus iServer (SaaS)",
+    family: "iServer",
+    license: "Subscription",
+    deploy: "SaaS",
+    duration: "12",
+    currency: "GBP",
+    ksa: true,
+    qty: "5 Authors + Unlimited Viewers",
+    sm: "Optional SAR 80k",
+    ps: "Not bundled",
+    year1: 524000, // license + S&M
+    totalTerm: 524000,
+    perYear: 524000,
+    scores: { price:4, scope:4, deploy:3, flex:3, sm:4, ps:1, ksa:4, pay:4 },
+    color: "#4ade80",
+    rank: 4,
+  },
+  {
+    id: "naseej",
+    name: "Naseej · Orbus iServer",
+    short: "Naseej",
+    product: "Orbus iServer (SaaS)",
+    family: "iServer",
+    license: "Subscription",
+    deploy: "SaaS",
+    duration: "12",
+    currency: "SAR",
+    ksa: true,
+    qty: "5 Authors + Unlimited Viewers",
+    sm: "Optional SAR 115k",
+    ps: "Not bundled",
+    year1: 730700, // license + S&M
+    totalTerm: 730700,
+    perYear: 730700,
+    scores: { price:2, scope:4, deploy:3, flex:3, sm:3, ps:1, ksa:5, pay:3 },
+    color: "#fbbf24",
+    rank: 5,
+  },
+  {
+    id: "sparx",
+    name: "EA Global · Sparx EA",
+    short: "Sparx",
+    product: "Sparx Enterprise Architect (Floating)",
+    family: "Sparx",
+    license: "Perpetual",
+    deploy: "Desktop",
+    duration: "Perpetual",
+    currency: "AED",
+    ksa: false,
+    qty: "3 Ultimate Floating users",
+    sm: "Not stated",
+    ps: "Not stated",
+    year1: 10869,
+    totalTerm: 10869,
+    perYear: 10869,
+    scores: { price:5, scope:2, deploy:2, flex:4, sm:1, ps:1, ksa:2, pay:3 },
+    color: "#f87171",
+    rank: 6,
+  },
+];
+
+// Compute total score (0-100) consistently with the workbook
+VENDORS.forEach(v => {
+  const s = CRITERIA.reduce((acc, c) => acc + v.scores[c.key] * c.weight, 0);
+  v.totalScore = +(s / 5 * 100).toFixed(1);
+});
+
+/* ============================================================
+   FILTER STATE
+   ============================================================ */
+const filters = {
+  family:   new Set(["all","Horizzon","iServer","Alfabet","Sparx"]),
+  license:  new Set(["Subscription","Perpetual"]),
+  deploy:   new Set(["On-Prem","SaaS","Desktop"]),
+  duration: new Set(["12","24","Perpetual"]),
+  currency: new Set(["SAR","GBP","AED"]),
+  ksa:      new Set(["yes","no"]),
+};
+
+document.querySelectorAll(".chips").forEach(group => {
+  const key = group.dataset.filter;
+  group.addEventListener("click", e => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    const val = chip.dataset.v;
+    if (chip.classList.contains("on")) {
+      chip.classList.remove("on");
+      filters[key].delete(val);
+    } else {
+      chip.classList.add("on");
+      filters[key].add(val);
+    }
+    refresh();
+  });
+});
+
+function activeVendors() {
+  return VENDORS.filter(v =>
+    filters.family.has(v.family) &&
+    filters.license.has(v.license) &&
+    filters.deploy.has(v.deploy) &&
+    filters.duration.has(v.duration) &&
+    filters.currency.has(v.currency) &&
+    filters.ksa.has(v.ksa ? "yes" : "no")
+  );
+}
+
+/* ============================================================
+   KPI TILES
+   ============================================================ */
+const kpiGrid = document.getElementById("kpiGrid");
+function renderKpis() {
+  const A = activeVendors();
+  const cheapest = A.reduce((a,b) => (a && a.year1 < b.year1 ? a : b), null);
+  const best     = A.reduce((a,b) => (a && a.totalScore > b.totalScore ? a : b), null);
+  const totalScope = A.reduce((acc, v) => acc + v.scores.scope * v.scores.scope, 0); // proxy
+  const ksaCount = A.filter(v => v.ksa).length;
+  const avgScore = A.length ? (A.reduce((s,v)=>s+v.totalScore,0)/A.length).toFixed(1) : "—";
+
+  const tiles = [
+    { lbl: "Vendors in view", val: A.length, sub: `of ${VENDORS.length} total`, icon: "◉" },
+    { lbl: "Best Score",     val: best ? best.totalScore : "—", sub: best ? best.short : "—", icon: "★" },
+    { lbl: "Lowest Year-1",  val: cheapest ? "SAR " + cheapest.year1.toLocaleString() : "—", sub: cheapest ? cheapest.short : "—", icon: "↓" },
+    { lbl: "Average Score",  val: avgScore, sub: "weighted /100", icon: "≈" },
+    { lbl: "KSA Local",      val: `${ksaCount}/${A.length||0}`, sub: "in-country partner", icon: "⌖" },
+  ];
+  kpiGrid.innerHTML = tiles.map(t => `
+    <div class="kpi">
+      <div class="k-icon">${t.icon}</div>
+      <div class="k-lbl">${t.lbl}</div>
+      <div class="k-val">${t.val}</div>
+      <div class="k-sub">${t.sub}</div>
+    </div>`).join("");
+}
+
+/* ============================================================
+   PODIUM
+   ============================================================ */
+function renderPodium() {
+  const A = activeVendors().slice().sort((a,b)=>b.totalScore-a.totalScore).slice(0,3);
+  const podium = document.getElementById("podium");
+  podium.innerHTML = A.map((v,i) => `
+    <div class="podium rank-${i+1}">
+      <div class="rank-badge">${i+1}</div>
+      <div class="p-name">${v.name}</div>
+      <div class="p-prod">${v.product}</div>
+      <div class="p-score">${v.totalScore.toFixed(1)}</div>
+      <div class="p-score-lbl">Weighted score / 100</div>
+      <div class="p-stats">
+        <div class="p-stat"><div class="lbl">Year-1 SAR</div><div class="val">${v.year1.toLocaleString()}</div></div>
+        <div class="p-stat"><div class="lbl">Term</div><div class="val">${v.duration === "Perpetual" ? "Perpetual" : v.duration + " mo"}</div></div>
+        <div class="p-stat"><div class="lbl">Deploy</div><div class="val">${v.deploy}</div></div>
+        <div class="p-stat"><div class="lbl">KSA</div><div class="val">${v.ksa ? "Yes" : "No"}</div></div>
+      </div>
+    </div>
+  `).join("") || `<div style="color:var(--tx-2); padding:16px;">No vendors match the current filters.</div>`;
+}
+
+/* ============================================================
+   HEATMAP
+   ============================================================ */
+function renderHeatmap() {
+  const A = activeVendors();
+  const heat = document.getElementById("heatmap");
+  let html = `<div class="heat-head"><div>Criterion</div>`;
+  for (let i = 0; i < 6; i++) {
+    html += `<div>${A[i] ? A[i].short : ""}</div>`;
+  }
+  html += `</div>`;
+  CRITERIA.forEach(c => {
+    html += `<div class="heat-row"><div class="heat-lbl">${c.label} <span class="heat-weight">· ${(c.weight*100)}%</span></div>`;
+    for (let i = 0; i < 6; i++) {
+      const v = A[i];
+      if (!v) { html += `<div></div>`; continue; }
+      const s = v.scores[c.key];
+      html += `<div class="heat-cell sc-${s}" title="${v.short} · ${c.label}: ${s}/5">${s}</div>`;
+    }
+    html += `</div>`;
+  });
+  heat.innerHTML = html;
+}
+
+/* ============================================================
+   CHARTS
+   ============================================================ */
+Chart.defaults.color = "#aab7d6";
+Chart.defaults.font.family = "Inter, system-ui";
+Chart.defaults.font.size = 11;
+
+let radarChart, scoreBar, bubbleChart, costStack, weightDonut;
+
+function destroy(c) { if (c) c.destroy(); }
+
+function renderCharts() {
+  const A = activeVendors();
+
+  /* ---- RADAR ---- */
+  destroy(radarChart);
+  radarChart = new Chart(document.getElementById("radarChart"), {
+    type: "radar",
+    data: {
+      labels: CRITERIA.map(c => c.label),
+      datasets: A.map(v => ({
+        label: v.short,
+        data: CRITERIA.map(c => v.scores[c.key]),
+        borderColor: v.color,
+        backgroundColor: v.color + "22",
+        borderWidth: 2,
+        pointBackgroundColor: v.color,
+        pointRadius: 3,
+      })),
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 10, padding: 8, font: { size: 10 } } } },
+      scales: {
+        r: {
+          angleLines: { color: "rgba(255,255,255,.08)" },
+          grid: { color: "rgba(255,255,255,.08)" },
+          pointLabels: { color: "#aab7d6", font: { size: 10 } },
+          ticks: { display: false, stepSize: 1 },
+          min: 0, max: 5,
+        }
+      }
+    }
+  });
+
+  /* ---- SCORE BAR ---- */
+  destroy(scoreBar);
+  const sorted = A.slice().sort((a,b) => a.totalScore - b.totalScore);
+  scoreBar = new Chart(document.getElementById("scoreBar"), {
+    type: "bar",
+    data: {
+      labels: sorted.map(v => v.short),
+      datasets: [{
+        data: sorted.map(v => v.totalScore),
+        backgroundColor: sorted.map(v => v.color + "cc"),
+        borderColor: sorted.map(v => v.color),
+        borderWidth: 1.5,
+        borderRadius: 8,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: ctx => `Score: ${ctx.parsed.x.toFixed(1)} / 100` }
+      } },
+      scales: {
+        x: { min: 0, max: 100, grid: { color: "rgba(255,255,255,.05)" }, ticks: { color: "#aab7d6" } },
+        y: { grid: { display: false }, ticks: { color: "#e7eefc", font: { size: 11, weight: "600" } } }
+      }
+    }
+  });
+
+  /* ---- BUBBLE: PRICE vs SCORE ---- */
+  destroy(bubbleChart);
+  bubbleChart = new Chart(document.getElementById("bubbleChart"), {
+    type: "bubble",
+    data: {
+      datasets: A.map(v => ({
+        label: v.short,
+        data: [{
+          x: v.year1,
+          y: v.totalScore,
+          r: 6 + v.scores.scope * 4,
+        }],
+        backgroundColor: v.color + "aa",
+        borderColor: v.color,
+        borderWidth: 2,
+      })),
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "bottom", labels: { boxWidth: 10, padding: 6, font: { size: 10 } } },
+        tooltip: { callbacks: {
+          label: ctx => `${ctx.dataset.label}: SAR ${ctx.parsed.x.toLocaleString()} · ${ctx.parsed.y}/100`
+        } }
+      },
+      scales: {
+        x: { type: "logarithmic", title: { display: true, text: "Year-1 cost (SAR, log scale)", color: "#aab7d6" },
+             grid: { color: "rgba(255,255,255,.05)" }, ticks: { color: "#aab7d6", callback: v => "SAR " + Number(v).toLocaleString() } },
+        y: { title: { display: true, text: "Total Score / 100", color: "#aab7d6" },
+             grid: { color: "rgba(255,255,255,.05)" }, ticks: { color: "#aab7d6" }, min: 40, max: 100 }
+      }
+    }
+  });
+
+  /* ---- COST STACK ---- */
+  destroy(costStack);
+  costStack = new Chart(document.getElementById("costStack"), {
+    type: "bar",
+    data: {
+      labels: A.map(v => v.short),
+      datasets: [
+        {
+          label: "License",
+          data: A.map(v => costParts(v).license),
+          backgroundColor: "rgba(34,211,238,.7)",
+          borderRadius: 6, stack: "y",
+        },
+        {
+          label: "Support & Maintenance",
+          data: A.map(v => costParts(v).sm),
+          backgroundColor: "rgba(167,139,250,.7)",
+          borderRadius: 6, stack: "y",
+        },
+        {
+          label: "Deployment / PS (one-time bundled)",
+          data: A.map(v => costParts(v).ps),
+          backgroundColor: "rgba(236,72,153,.7)",
+          borderRadius: 6, stack: "y",
+        },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 10, padding: 8, font: { size: 10 } } } },
+      scales: {
+        x: { stacked: true, ticks: { color: "#aab7d6" }, grid: { display: false } },
+        y: { stacked: true, ticks: { color: "#aab7d6", callback: v => "SAR " + (v/1000) + "k" }, grid: { color: "rgba(255,255,255,.05)" } }
+      }
+    }
+  });
+
+  /* ---- WEIGHT DONUT ---- */
+  destroy(weightDonut);
+  weightDonut = new Chart(document.getElementById("weightDonut"), {
+    type: "doughnut",
+    data: {
+      labels: CRITERIA.map(c => c.label),
+      datasets: [{
+        data: CRITERIA.map(c => c.weight * 100),
+        backgroundColor: ["#22d3ee","#a78bfa","#ec4899","#4ade80","#fbbf24","#f87171","#60a5fa","#f472b6"],
+        borderColor: "#0b1020", borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: "65%",
+      plugins: {
+        legend: { position: "right", labels: { boxWidth: 8, padding: 6, font: { size: 10 } } },
+        tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.parsed}%` } }
+      }
+    }
+  });
+}
+
+function costParts(v) {
+  // approximate split for stacked chart
+  if (v.id === "jodayn")   return { license: 250000, sm: 0,      ps: 80000 };
+  if (v.id === "brendil")  return { license: 444000, sm: 80000,  ps: 0 };
+  if (v.id === "naseej")   return { license: 615700, sm: 115000, ps: 0 };
+  if (v.id === "alfabet1") return { license: 360278, sm: 0,      ps: 50000 };
+  if (v.id === "alfabet2") return { license: 350790, sm: 0,      ps: 50000 }; // shown per-year
+  if (v.id === "sparx")    return { license: 10869,  sm: 0,      ps: 0 };
+  return { license: v.year1, sm: 0, ps: 0 };
+}
+
+/* ============================================================
+   VENDOR TABLE
+   ============================================================ */
+function tagFor(v) {
+  if (v.totalScore >= 85) return `<span class="v-tag green">TOP</span>`;
+  if (v.totalScore >= 70) return `<span class="v-tag cyan">STRONG</span>`;
+  if (v.totalScore >= 60) return `<span class="v-tag amber">CAUTION</span>`;
+  return `<span class="v-tag red">AVOID</span>`;
+}
+
+function renderTable() {
+  const A = activeVendors().slice().sort((a,b)=>b.totalScore-a.totalScore);
+  const tbody = document.getElementById("vendorTbody");
+  const max = Math.max(...VENDORS.map(v => v.year1));
+  tbody.innerHTML = A.map(v => `
+    <tr>
+      <td>${tagFor(v)}<span class="v-name">${v.name}</span></td>
+      <td>${v.product}</td>
+      <td>${v.license}</td>
+      <td>${v.qty}</td>
+      <td>${v.deploy}</td>
+      <td>${v.duration === "Perpetual" ? "Perpetual" : v.duration + " mo"}</td>
+      <td>${v.sm}</td>
+      <td>${v.ps}</td>
+      <td class="bar-cell">SAR ${v.year1.toLocaleString()}
+        <div class="mini-bar"><div style="width: ${(v.year1/max*100).toFixed(0)}%"></div></div></td>
+      <td>SAR ${v.perYear.toLocaleString()}</td>
+      <td class="bar-cell"><b style="color:${v.color}">${v.totalScore.toFixed(1)}</b>
+        <div class="mini-bar"><div style="width: ${v.totalScore}%; background: ${v.color}"></div></div></td>
+    </tr>
+  `).join("") || `<tr><td colspan="11" style="text-align:center; padding:20px; color: var(--tx-2);">No vendors match the current filters.</td></tr>`;
+}
+
+/* ============================================================
+   ORCHESTRATION
+   ============================================================ */
+function refresh() {
+  renderKpis();
+  renderPodium();
+  renderHeatmap();
+  renderCharts();
+  renderTable();
+}
+refresh();
+</script>
+</body>
+</html>
